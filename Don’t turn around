@@ -1,0 +1,114 @@
+from pathlib import Path
+
+html_content = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SYSTEM FAILURE</title>
+<style>
+body {
+    background:black;
+    color:#00ff00;
+    font-family:Courier New, monospace;
+    margin:0;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+}
+#terminal {
+    width:90%;
+    font-size:14px;
+    line-height:1.6;
+}
+.blink {
+    animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink { to { visibility:hidden; } }
+#flash {
+    position:fixed;
+    inset:0;
+    background:white;
+    display:none;
+    z-index:99;
+}
+</style>
+</head>
+
+<body onclick="advance()">
+<div id="flash"></div>
+<div id="terminal">
+<p>> INITIALIZING SYSTEM...</p>
+</div>
+
+<script>
+let stage = 0;
+let audioCtx, heartbeat;
+
+function fullscreen() {
+    if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen();
+    }
+}
+
+function vibrate(pattern) {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+function advance() {
+    fullscreen();
+
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = document.getElementById("terminal");
+
+    if (stage === 0) {
+        t.innerHTML += "<p>> ACCESSING SENSORS...</p>";
+        setTimeout(()=>t.innerHTML+="<p>> ERROR: EXTERNAL PRESENCE DETECTED.</p>",1000);
+        setTimeout(()=>t.innerHTML+="<p class='blink'>> TAP TO CONTINUE</p>",2000);
+        stage = 1;
+        return;
+    }
+
+    if (stage === 1) {
+        t.innerHTML = "<p>> DO NOT MOVE.</p><p>> IT RESPONDS TO MOTION.</p>";
+        heartbeat = setInterval(()=>vibrate([120,60,120]),1000);
+        stage = 2;
+
+        setTimeout(breath,5000);
+        return;
+    }
+
+    if (stage === 2) {
+        t.innerHTML = "<p>> TOO LATE.</p>";
+        stage = 3;
+    }
+}
+
+function breath() {
+    const osc = audioCtx.createOscillator();
+    osc.frequency.value = 90;
+    osc.connect(audioCtx.destination);
+    osc.start();
+
+    setTimeout(()=>{
+        clearInterval(heartbeat);
+        vibrate(600);
+        document.getElementById("flash").style.display="block";
+        setTimeout(()=>{
+            document.getElementById("flash").style.display="none";
+            document.getElementById("terminal").innerHTML =
+                "<p>> HE IS BEHIND YOU.</p><p class='blink'>> DO NOT TURN AROUND.</p>";
+            osc.stop();
+        },80);
+    },8000);
+}
+</script>
+</body>
+</html>
+"""
+
+path = Path("/mnt/data/system_failure_extended.html")
+path.write_text(html_content, encoding="utf-8")
+str(path)
